@@ -135,14 +135,14 @@ async def _bounded_worker_result(done, outcome, deadline):
     return _preparation_result(outcome)
 
 
-async def run_bounded_context_preparation(callback):
+async def run_bounded_context_preparation(callback, *, timeout=None):
     """THE bounded preparation: one native worker on the
     ``_SOURCE_DEADLINE_S`` budget. A budget expiry refuses
     ``context_unavailable`` — the request fails closed, nothing seals; a
     task cancellation propagates (the daemon is never killed — its late
     result is simply discarded)."""
     return await run_bounded_context_operation(
-        callback, timeout=_SOURCE_DEADLINE_S)
+        callback, timeout=_SOURCE_DEADLINE_S if timeout is None else timeout)
 
 
 async def run_bounded_context_operation(callback, *, timeout):
