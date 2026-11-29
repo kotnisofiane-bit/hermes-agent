@@ -1168,7 +1168,8 @@ def _b2b_lane_bootstrap(adapter: Any, *, profile: str,
             if not b2b_execution_inputs_ready(project, config):
                 return "execution_inputs_unavailable", None, None
             return None, config, contextvars.copy_context()
-    except Exception:
+    except Exception as exc:
+        logger.warning("B2B bootstrap unavailable: %s", type(exc).__name__)
         return "execution_unavailable", None, None
 
 
@@ -1197,10 +1198,14 @@ def _b2b_prepare_once(*, cap: Any, sink: Any, project: Mapping[str, Any],
         finally:
             reset_execution(token)
     except B2BTerminalRefusal as exc:
+        reason = str(exc)
+        logger.warning("B2B preparation refused: %s",
+                       reason if re.fullmatch(r"[a-z_]{1,80}", reason) else "unclassified")
         return (str(exc) if str(exc) in {"context_oc_source_stale",
                                          "context_documents"}
                 else "execution_unavailable")
-    except Exception:
+    except Exception as exc:
+        logger.warning("B2B preparation unavailable: %s", type(exc).__name__)
         return "execution_unavailable"
 
 
@@ -1221,7 +1226,8 @@ async def _b2b_run_bounded_preparation(adapter: Any, *, profile: str,
         bootstrap_error, config, scope_ctx = await run_bounded_context_operation(
             lambda: _b2b_lane_bootstrap(adapter, profile=profile, project=project),
             timeout=_REQUEST_TTL_S)
-    except B2BTerminalRefusal:
+    except B2BTerminalRefusal as exc:
+        logger.warning("B2B bootstrap deadline: %s", type(exc).__name__)
         return _deny(503, "execution_unavailable")
     except Exception:
         return _deny(503, "execution_unavailable")
