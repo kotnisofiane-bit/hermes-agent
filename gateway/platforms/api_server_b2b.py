@@ -1205,7 +1205,16 @@ def _b2b_prepare_once(*, cap: Any, sink: Any, project: Mapping[str, Any],
                                          "context_documents"}
                 else "execution_unavailable")
     except Exception as exc:
-        logger.warning("B2B preparation unavailable: %s", type(exc).__name__)
+        category = type(exc).__name__
+        reason = exc.args[0] if len(exc.args) == 1 else None
+        if category == "ConfigError" and isinstance(reason, str) and reason in {
+            "b2b_capability", "b2b_catalog", "b2b_contracts_pin", "b2b_inputs",
+            "b2b_inputs_unread", "b2b_memory", "b2b_mission", "b2b_native_ports",
+            "b2b_native_transcript", "b2b_ports", "b2b_profile", "b2b_readonly_r2",
+            "b2b_root", "mission_id",
+        }:
+            category = f"{category}/{reason}"
+        logger.warning("B2B preparation unavailable: %s", category)
         return "execution_unavailable"
 
 
