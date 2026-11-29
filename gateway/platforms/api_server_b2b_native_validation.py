@@ -65,9 +65,11 @@ _PROFILE_ENTRY_KEYS = frozenset({
 _PROJECT_ENTRY_KEYS = frozenset({
     "project_id", "bot_id", "profile_id", "allowed_namespaces", "context_contract_root",
     "model", "provider", "base_url", "api_mode", "logical_mission", "project_context",
-    "request_timeout_seconds", "memory_mode", "native_n2", "native_n4"})
+    "request_timeout_seconds", "context_preflight_timeout_seconds",
+    "memory_mode", "native_n2", "native_n4"})
 _PROJECT_ENTRY_REQUIRED_KEYS = _PROJECT_ENTRY_KEYS - {
-    "request_timeout_seconds", "memory_mode", "native_n2", "native_n4"}
+    "request_timeout_seconds", "context_preflight_timeout_seconds",
+    "memory_mode", "native_n2", "native_n4"}
 _PROJECT_CONTEXT_KEYS = frozenset({"allocation_root", "project_id", "start"})
 _API_MODES = frozenset({"chat_completions"})
 _PROFILE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")
@@ -454,6 +456,12 @@ def _validate_project_entry(entry: Any, binding_id: str) -> Dict[str, Any]:
     # the injected default.
     if "request_timeout_seconds" in entry:
         normalized["request_timeout_seconds"] = request_timeout_seconds
+    if "context_preflight_timeout_seconds" in entry:
+        preflight_timeout = entry["context_preflight_timeout_seconds"]
+        if native_n2 is None or type(preflight_timeout) is not int or not 1 <= preflight_timeout <= 9:
+            raise B2BConfigError(
+                f"b2b config: project {binding_id}: context_preflight_timeout_seconds")
+        normalized["context_preflight_timeout_seconds"] = preflight_timeout
     if "memory_mode" in entry:
         normalized["memory_mode"] = memory_mode
     if native_n2 is not None:
