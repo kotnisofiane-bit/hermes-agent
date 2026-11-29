@@ -1253,7 +1253,8 @@ async def _b2b_run_bounded_preparation(adapter: Any, *, profile: str,
             run_bounded_context_preparation(
                 lambda: _b2b_prepare_once(
                     cap=cap, sink=sink, project=project, config=config,
-                    resolved=resolved)))
+                    resolved=resolved),
+                timeout=project.get("context_preflight_timeout_seconds")))
         preparation_error = await preparation_task
     except B2BTerminalRefusal:
         preparation_error = "execution_unavailable"
