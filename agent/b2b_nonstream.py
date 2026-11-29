@@ -18,6 +18,14 @@ from agent.b2b_execution import (
 from agent.chat_completion_nonstream import _NonStreamRequest
 
 
+def native_n4_context_headers(approval_digest: str) -> dict[str, str]:
+    """Resolve public routing headers without constructing a client or dispatching."""
+    if (not isinstance(approval_digest, str) or len(approval_digest) != 64
+            or any(ch not in "0123456789abcdef" for ch in approval_digest)):
+        raise B2BTerminalRefusal("b2b_native_approval_digest")
+    return {"X-Dubsar-Profile-Id": "deploy", "X-Dubsar-Context-Id": "n4-" + approval_digest}
+
+
 class _B2BNonStreamRequest(_NonStreamRequest):
     """One governed provider call on a worker thread, polled by the caller."""
 
@@ -119,8 +127,7 @@ class _B2BNonStreamRequest(_NonStreamRequest):
             dispatch_gate=self._check_dispatch_allowed)
         headers = dict(self.api_kwargs.get("extra_headers") or {})
         if project_policy.get("native_n4") is not None:
-            headers["X-Dubsar-Profile-Id"] = "deploy"
-            headers["X-Dubsar-Context-Id"] = "n4-" + project_policy["native_n2"]["run_authorization"]["sha256"]
+            headers.update(native_n4_context_headers(project_policy["native_n2"]["run_authorization"]["sha256"]))
         headers["X-Dubsar-Attempt-Id"] = cap.attempt_id
         headers["X-Dubsar-Request-Digest"] = self._b2b_request_digest
         self.api_kwargs["extra_headers"] = headers
